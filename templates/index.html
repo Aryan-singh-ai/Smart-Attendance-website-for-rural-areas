@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System Dashboard</title>
+    <!-- Premium Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<div class="dashboard-container">
+    
+    <!-- Top Header Navigation -->
+    <header>
+        <div class="brand-section">
+            <h1><i class="fa-solid fa-face-recognition"></i> Smart-Attendance</h1>
+            <p>Smart & Automated Attendance Management System</p>
+        </div>
+        <div class="live-time-panel">
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                System Active
+            </div>
+            <div id="live-clock" class="time-clock">--:--:-- --</div>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        
+        <!-- LEFT PANEL: CAMERA MONITOR & ATTENDANCE LOGS -->
+        <div style="display: flex; flex-direction: column; gap: 2rem;">
+            
+            <!-- Live Monitor Card -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fa-solid fa-video"></i> Active Camera Feed
+                </div>
+                <div class="stream-container" id="stream-box">
+                    <div class="stream-placeholder" id="placeholder-content">
+                        <i class="fa-solid fa-camera-rotate"></i>
+                        <p>Camera feed is idle. Start Attendance Mode or capture images to activate.</p>
+                    </div>
+                    <img id="camera-stream" class="live-feed-img" style="display: none;" src="" alt="Live Video Feed">
+                </div>
+                <div class="stream-controls">
+                    <button class="btn btn-success" id="btn-attendance" onclick="toggleAttendanceMode()">
+                        <i class="fa-solid fa-play"></i> Start Attendance Mode
+                    </button>
+                    <button class="btn btn-danger" id="btn-stop-cam" onclick="stopCamera()" disabled>
+                        <i class="fa-solid fa-stop"></i> Close Camera
+                    </button>
+                </div>
+            </div>
+
+            <!-- Attendance Logs Table Card -->
+            <div class="card" style="flex: 1;">
+                <div class="card-title" style="justify-content: space-between;">
+                    <span><i class="fa-solid fa-table-list"></i> System Activity Logs</span>
+                    <button class="btn btn-secondary btn-sm" onclick="refreshAttendanceLog()" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                    </button>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <input type="text" id="log-search" class="form-input" placeholder="Search activity logs..." onkeyup="filterAttendanceTable()">
+                </div>
+
+                <div class="table-container">
+                    <table id="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Activity Log Message</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-rows">
+                            <tr>
+                                <td colspan="3" style="text-align: center; color: var(--text-secondary);">No logs recorded yet today.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT PANEL: NEW REGISTRATIONS, EMAIL REPORT & ADMIN ACTIONS -->
+        <div style="display: flex; flex-direction: column; gap: 2rem;">
+            
+            <!-- Student Registration Card -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fa-solid fa-user-plus"></i> Student Enrollment Portal
+                </div>
+                
+                <div class="registration-count-box">
+                    <span>Total Registered Database Size</span>
+                    <div class="registration-count-num" id="reg-count">-</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="student-id">Student ID (Numeric Only)</label>
+                    <input type="number" id="student-id" class="form-input" placeholder="e.g. 101">
+                </div>
+
+                <div class="form-group">
+                    <label for="student-name">Student Full Name</label>
+                    <input type="text" id="student-name" class="form-input" placeholder="e.g. Anjali Sharma">
+                </div>
+
+                <div class="form-group">
+                    <label for="admin-pass">Secure Admin Password</label>
+                    <input type="password" id="admin-pass" class="form-input" placeholder="Enter password to capture/save profiles">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+                    <button class="btn btn-primary" onclick="startRegistrationSnapshots()">
+                        <i class="fa-solid fa-camera"></i> 1. Capture Face
+                    </button>
+                    <button class="btn btn-success" onclick="saveTrainedProfile()">
+                        <i class="fa-solid fa-floppy-disk"></i> 2. Save Profile
+                    </button>
+                </div>
+            </div>
+
+
+
+            <!-- Database Clean Up & Management Card -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fa-solid fa-circle-exclamation" style="color: var(--danger);"></i> Database Admin Controls
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                    Perform maintenance operations on registered student data and attendance registers.
+                </p>
+                <div class="quick-actions-grid">
+                    <button class="btn btn-danger btn-sm" onclick="confirmAndDelete('images')">
+                        <i class="fa-solid fa-trash-can"></i> Wipe Face Snapshots
+                    </button>
+                    <button class="btn btn-danger btn-sm" onclick="confirmAndDelete('registration')">
+                        <i class="fa-solid fa-file-excel"></i> Delete Student CSV
+                    </button>
+                    <button class="btn btn-warning btn-sm" onclick="confirmAndDelete('attendance')">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Wipe Today's Logs
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Real-time Alerts Toast -->
+<div id="toast" class="alert-popup">
+    <span id="toast-message">Operation successful.</span>
+</div>
+
+<!-- Premium Javascript Logic -->
+<script>
+    let isCameraActive = false;
+    let cameraMode = ""; // "attendance" or "registration"
+
+    // Real-time Clock
+    function updateClock() {
+        const now = new Date();
+        let hours = now.getHours();
+        let minutes = now.getMinutes();
+        let seconds = now.getSeconds();
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        
+        hours = hours % 12;
+        hours = hours ? hours : 12; // the hour '0' should be '12'
+        minutes = minutes < 10 ? '0'+minutes : minutes;
+        seconds = seconds < 10 ? '0'+seconds : seconds;
+        
+        const timeStr = hours + ':' + minutes + ':' + seconds + ' ' + ampm;
+        
+        // Formatted Date
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const dateStr = now.getDate() + '-' + months[now.getMonth()] + '-' + now.getFullYear();
+
+        document.getElementById('live-clock').innerText = dateStr + ' | ' + timeStr;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Show Custom Alerts
+    function showAlert(message, type = "info") {
+        const toast = document.getElementById('toast');
+        const msgSpan = document.getElementById('toast-message');
+        msgSpan.innerText = message;
+        
+        if (type === "error") {
+            toast.style.borderLeftColor = "var(--danger)";
+        } else if (type === "warning") {
+            toast.style.borderLeftColor = "var(--warning)";
+        } else {
+            toast.style.borderLeftColor = "var(--accent-teal)";
+        }
+
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 4000);
+    }
+
+    // Toggle Attendance Recording Camera Mode
+    function toggleAttendanceMode() {
+        if (isCameraActive && cameraMode === "registration") {
+            showAlert("Please close registration camera first!", "warning");
+            return;
+        }
+
+        const streamImg = document.getElementById('camera-stream');
+        const placeholder = document.getElementById('placeholder-content');
+        const btnAttendance = document.getElementById('btn-attendance');
+        const btnStop = document.getElementById('btn-stop-cam');
+
+        if (!isCameraActive) {
+            // Activate live feed
+            streamImg.src = "/video_feed/attendance";
+            streamImg.style.display = "block";
+            placeholder.style.display = "none";
+            
+            btnAttendance.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Tracking Attendance...`;
+            btnAttendance.classList.add('btn-primary');
+            btnAttendance.classList.remove('btn-success');
+            btnStop.disabled = false;
+            
+            isCameraActive = true;
+            cameraMode = "attendance";
+            showAlert("Attendance tracking system activated!");
+        } else {
+            stopCamera();
+        }
+    }
+
+    // Capture Student Registration Snapshots
+    function startRegistrationSnapshots() {
+        const id = document.getElementById('student-id').value.trim();
+        const name = document.getElementById('student-name').value.trim();
+        const password = document.getElementById('admin-pass').value.trim();
+
+        if (!id || !name || !password) {
+            showAlert("Please fill in Student ID, Name, and Admin Password!", "warning");
+            return;
+        }
+
+        if (isCameraActive && cameraMode === "attendance") {
+            showAlert("Please stop Attendance mode before enrolling!", "warning");
+            return;
+        }
+
+        // Validate password via backend first
+        fetch('/api/validate_password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: password })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                // Password okay, activate registration camera stream
+                const streamImg = document.getElementById('camera-stream');
+                const placeholder = document.getElementById('placeholder-content');
+                const btnStop = document.getElementById('btn-stop-cam');
+
+                streamImg.src = `/video_feed/register/${id}/${encodeURIComponent(name)}`;
+                streamImg.style.display = "block";
+                placeholder.style.display = "none";
+                btnStop.disabled = false;
+
+                isCameraActive = true;
+                cameraMode = "registration";
+                showAlert("Capturing facial biometric snapshots... Look straight into camera.");
+            } else {
+                showAlert(data.message, "error");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showAlert("Biometric connection failed.", "error");
+        });
+    }
+
+    // Stop Camera Action
+    function stopCamera() {
+        if (!isCameraActive) return;
+
+        const streamImg = document.getElementById('camera-stream');
+        const placeholder = document.getElementById('placeholder-content');
+        const btnAttendance = document.getElementById('btn-attendance');
+        const btnStop = document.getElementById('btn-stop-cam');
+
+        // Stop stream
+        streamImg.src = "";
+        streamImg.style.display = "none";
+        placeholder.style.display = "flex";
+
+        btnAttendance.innerHTML = `<i class="fa-solid fa-play"></i> Start Attendance Mode`;
+        btnAttendance.classList.add('btn-success');
+        btnAttendance.classList.remove('btn-primary');
+        btnStop.disabled = true;
+
+        const prevMode = cameraMode;
+        isCameraActive = false;
+        cameraMode = "";
+
+        // Notify backend of camera stop so it releases camera index cleanly
+        fetch('/api/stop_camera')
+        .then(res => res.json())
+        .then(data => {
+            if (prevMode === "attendance") {
+                showAlert("Attendance camera closed successfully. Saving records...");
+                refreshAttendanceLog();
+            } else if (prevMode === "registration") {
+                showAlert("Biometric snap capture complete. Now save profile!");
+            }
+            refreshDatabaseStats();
+        });
+    }
+
+    // Save Trained Profile (Biometric calculations compile)
+    function saveTrainedProfile() {
+        const password = document.getElementById('admin-pass').value.trim();
+
+        if (!password) {
+            showAlert("Please enter your Admin Password to train and compile profile!", "warning");
+            return;
+        }
+
+        showAlert("Saving profile & training deep model... please wait.");
+        
+        fetch('/api/train_profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: password })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                showAlert("Profile trained & compiled successfully! Model saved.", "success");
+                refreshDatabaseStats();
+            } else {
+                showAlert(data.message, "error");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showAlert("Model training failed.", "error");
+        });
+    }
+
+    // Send Attendance Excel/CSV Report via SMTP
+    // Refresh Database stats & student counts
+    function refreshDatabaseStats() {
+        fetch('/api/stats')
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('reg-count').innerText = data.total_registrations;
+        });
+    }
+
+    // Refresh Today's Attendance logs on Web table
+    function refreshAttendanceLog() {
+        fetch('/api/logs')
+        .then(res => res.json())
+        .then(data => {
+            const tbody = document.getElementById('attendance-rows');
+            tbody.innerHTML = "";
+            
+            if (data.logs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">No logs recorded yet today.</td></tr>`;
+                return;
+            }
+
+            data.logs.forEach(log => {
+                const tr = document.createElement('tr');
+                
+                let typeBadge = "";
+                if (log.type === "registration") {
+                    typeBadge = `<span class="status-badge" style="background: rgba(139, 92, 246, 0.1); color: var(--accent-violet); padding: 0.25rem 0.5rem; display: inline-flex; border: 1px solid rgba(139, 92, 246, 0.15);"><i class="fa-solid fa-user-check" style="margin-right: 4px;"></i> Enrollment</span>`;
+                } else {
+                    typeBadge = `<span class="status-badge" style="background: rgba(16, 185, 129, 0.1); color: var(--accent-teal); padding: 0.25rem 0.5rem; display: inline-flex; border: 1px solid rgba(16, 185, 129, 0.15);"><i class="fa-solid fa-circle-check" style="margin-right: 4px;"></i> Present</span>`;
+                }
+
+                tr.innerHTML = `
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            ${typeBadge}
+                            <span style="font-weight: 500;">${log.message}</span>
+                        </div>
+                    </td>
+                    <td>${log.date}</td>
+                    <td><span style="color: var(--text-secondary); font-size: 0.9rem;">${log.time}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        });
+    }
+
+    // Search filter function for Attendance Logs Console
+    function filterAttendanceTable() {
+        const query = document.getElementById('log-search').value.toLowerCase();
+        const rows = document.querySelectorAll('#attendance-rows tr');
+
+        rows.forEach(row => {
+            if (row.cells.length < 1) return;
+            const message = row.cells[0].innerText.toLowerCase();
+            
+            if (message.includes(query)) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+
+    // Clean up / Wiping admin actions
+    function confirmAndDelete(type) {
+        let confirmMsg = "";
+        if (type === "images") {
+            confirmMsg = "Warning! This will completely wipe all registered student face snapshots from the disk. Proceed?";
+        } else if (type === "registration") {
+            confirmMsg = "Caution! This will permanently delete the Student Registration database CSV file. Proceed?";
+        } else if (type === "attendance") {
+            confirmMsg = "Are you sure you want to completely erase today's attendance log file?";
+        }
+
+        if (confirm(confirmMsg)) {
+            fetch(`/api/wipe/${type}`, { method: 'DELETE' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "success") {
+                    showAlert(data.message, "success");
+                    refreshDatabaseStats();
+                    refreshAttendanceLog();
+                } else {
+                    showAlert(data.message, "error");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showAlert("Wipe request failed.", "error");
+            });
+        }
+    }
+
+    // Startup Init
+    window.onload = function() {
+        refreshDatabaseStats();
+        refreshAttendanceLog();
+    }
+</script>
+
+</body>
+</html>
